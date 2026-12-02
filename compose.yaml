@@ -48,6 +48,28 @@ services:
       timeout: 3s
       retries: 10
 
+  storage:
+    # S3-compatible private object storage for local development. MinIO stopped
+    # publishing community images, so RustFS stands in; the app talks S3 only.
+    image: rustfs/rustfs:1.0.7
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-infiniprep_dev_only}
+      RUSTFS_SECRET_KEY: ${STORAGE_SECRET_KEY:-infiniprep_dev_only_secret}
+      # Creates the buckets in buckets.json with every public-access block enabled.
+      RUSTFS_BOOTSTRAP_ENDPOINT: http://127.0.0.1:9000
+    ports:
+      - "127.0.0.1:${STORAGE_PORT:-9000}:9000"
+    volumes:
+      - storage-data:/data
+      - ./infra/local/storage/buckets.json:/etc/rustfs/bootstrap/buckets.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/health/ready >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
 volumes:
   postgres-data:
   redis-data:
+  storage-data:
