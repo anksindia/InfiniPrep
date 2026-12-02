@@ -13,10 +13,11 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
-    "lint": "eslint . --max-warnings=0",
+    "lint": "turbo run lint lint:root",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "lint:root": "eslint --max-warnings=0 *.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -1,1 +1,2 @@
+pnpm exec turbo run build --filter="./packages/*" --output-logs=errors-only
 pnpm exec lint-staged
