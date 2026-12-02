@@ -399,7 +399,8 @@ Spend controls: AWS budget alarms at 50%, 80% and 100% of the limit (T25). MSG91
   - **Change** — Compose services for PostgreSQL, Redis, MinIO, Meilisearch and Mailpit. Add `.env.example` and validated configuration.
   - **Verify** — Start from empty volumes, exercise each service, restart and verify durable data. Missing required configuration produces an actionable startup error.
   - **Security and performance** — Bind development services locally. Use placeholder credentials and bounded connection pools.
-  - [ ] **Task 013** Add PostgreSQL to local Compose. **Check** — Connect and write a fixture on a fresh volume, then read it after a restart.
+  - [x] **Task 013** Add PostgreSQL to local Compose. **Check** — Connect and write a fixture on a fresh volume, then read it after a restart.
+    Evidence — compose.yaml (postgres:18.7-alpine3.24, 127.0.0.1-only port, placeholder credentials from env, pg_isready health check, named volume at /var/lib/postgresql), .env.example, root `services:up`/`services:down` · `docker compose down -v`, `up --wait`, psql create/insert, `docker compose down` (container and network removed), `up --wait`, psql select, host TCP probe · fixture row `1|survives restart` read back after recreation on PostgreSQL 18.7; data in /var/lib/postgresql/18/docker; port reachable on 127.0.0.1:5432; fixture table dropped afterwards (Docker Desktop 29.7.2, Windows). PG 19.0 not used until RDS supports it (T25).
   - [ ] **Task 014** Add Redis to the local stack. **Check** — A local client writes and reads a key, and the service health check reports ready.
   - [ ] **Task 015** Add private MinIO storage. **Check** — An authenticated local client round-trips a fixture and an anonymous read is denied.
   - [ ] **Task 016** Add Meilisearch and Mailpit. **Check** — One sample document is searchable and one local test email arrives in Mailpit.

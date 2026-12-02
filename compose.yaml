@@ -1,0 +1,26 @@
+# Local development services. Ports bind to 127.0.0.1 only and credentials are
+# development placeholders; real values never go in this file (see .env.example).
+name: infiniprep
+
+services:
+  postgres:
+    # Keep the major version aligned with the RDS engine chosen in T25.
+    image: postgres:18.7-alpine3.24
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-infiniprep}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-infiniprep_dev_only}
+      POSTGRES_DB: ${POSTGRES_DB:-infiniprep}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # PostgreSQL 18+ images keep data under /var/lib/postgresql/<major>/docker.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:

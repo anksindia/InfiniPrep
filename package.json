@@ -17,7 +17,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky",
-    "lint:root": "eslint --max-warnings=0 *.mjs"
+    "lint:root": "eslint --max-warnings=0 *.mjs",
+    "services:up": "docker compose up -d --wait",
+    "services:down": "docker compose down"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
