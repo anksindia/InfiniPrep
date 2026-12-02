@@ -56,7 +56,7 @@ The API owns identity, catalog, enrollments, commerce, learning content, assessm
 
 | Applies whenever a task touches this area | Engineering standard |
 |---|---|
-| Configuration and data | Manage categories, courses, prices, teacher assignments, schedules, coupons, role grants and rollout flags through audited APIs. Protect the authority to edit grants and flags. Use validated environment config for deployment settings, Secrets Manager for production secrets, and code constants for fixed protocol values. Sample category names belong in editable seeds. |
+| Configuration and data | **Do not hardcode business rules or values.** Prices, access periods, refund windows, seat limits, release schedules, timeouts, limits and other policy values come from configuration. Batch-specific business values live in PostgreSQL settings, edited through audited admin APIs, with a global default and a per-batch override where useful. Deployment and environment values come from validated env files. Code may keep only safe fallback defaults, and the source of every value must be named in config. Tests set values through the same configuration path. Manage categories, courses, prices, teacher assignments, schedules, coupons, role grants and rollout flags through audited APIs. Protect the authority to edit grants and flags. Use validated environment config for deployment settings, Secrets Manager for production secrets, and code constants for fixed protocol values. Sample category names belong in editable seeds. |
 | API and storage | Expose versioned contracts and test compatibility with deployed clients. Only backend services access the database. Normalize tables, enforce foreign keys and uniqueness, paginate growing lists, check query plans for hot reads, batch related fetches and budget pooled connections across replicas and workers. Version migrations, use compatible expand/backfill/contract steps and rehearse recovery. Use soft deletion only where history requires it. |
 | Security | Apply least privilege, object-level and batch-level checks, parameterized queries, output escaping, CSRF protection for cookie writes, restrictive CORS/headers, encryption in transit and at rest, redaction and staff audit trails. Threat-model identity, payments, file handling, exams and social features when designed. Review uploads before release. Minimize student data in logs, CDN caches and vendor payloads. |
 | Performance and failure | Keep HTTP processes stateless. Give cache entries an owner, expiry and invalidation rule. Cache public catalog data at the edge and isolate private responses. Use bounded timeouts, backoff with jitter and circuit breakers where a failing provider would exhaust resources. Compress suitable responses, lazy-load heavy clients, bound queue concurrency and make retries safe. Record fallback behavior for each dependency. |
@@ -78,7 +78,8 @@ Module paths below are relative to `apps/api/src` for API code and `apps/web` fo
 
 ## 1 · Decide the pilot and establish the foundation
 
-- [ ] **T36 Pilot decisions and capacity budget** — No prerequisites.
+- [x] **T36 Pilot decisions and capacity budget** — No prerequisites.
+  Evidence — BUILD_PLAN.md "Pilot brief · first paid batch" (Tasks 001–006) · parent review · purchase, refund, disconnected exam and no-charge batch traced; shared family phone covered; peak requests from start/save/submit windows; viewer-hour, attendee-hour and OTP unit costs; numeric targets proposed. Fixtures are synthetic. Owner ratification of price, category, spend limit and targets is tracked in "Open decisions for this brief" with due milestones.
   - **Change** — Record in this plan the pilot cohort, batch terms, content rights, languages, supported devices, expected concurrent viewers/test takers, vendor quotas and a monthly spend limit. Name owners for support, finance, privacy and incidents. Select the student-visible rule for loss of exam connectivity and an owner for reschedules.
   - **Verify** — Walk one purchase, refund and disconnected exam through a module/data-flow sketch. Record open decisions with owners and due tasks. Agree numeric latency, error, queue-age and data recovery targets. Estimate peak requests from start window, save interval and submit window, plus costs per viewer-hour, live attendee-hour and OTP. Include a no-charge/free batch and a shared family phone in the journey review.
   - **Security and performance** — Separate fixtures from student data. Set pilot size against measured capacity and support staffing.
@@ -86,18 +87,22 @@ Module paths below are relative to `apps/api/src` for API code and `apps/web` fo
     Evidence — BUILD_PLAN.md "Pilot brief · first paid batch" · review against the check · learner, 8-step purchase-to-lesson journey and included/excluded launch features recorded; batch name, price, age rule, cadence and support hours open with owners and due tasks.
   - [x] **Task 002** Record access and refund terms. **Check** — Work through one paid sale, a free seat, expiry and a refund, with the resulting learner access written down.
     Evidence — BUILD_PLAN.md pilot brief "Access and refund terms" + "Worked examples" · review against the check · paid sale, free seat, expiry, refund (plus refund with a second grant) each state the resulting access; price and term ratification open with owners and due milestones.
-  - [ ] **Task 003** Describe the shared-family-phone journey. **Check** — The brief distinguishes the learner, payer and guardian, including what happens when siblings share a number.
-  - [ ] **Task 004** Set content and support responsibilities. **Check** — The decision table covers content rights, languages/captions, supported devices, support hours and who owns finance, privacy and incidents.
-  - [ ] **Task 005** Estimate launch traffic and cost. **Check** — A worksheet in this plan shows cohort size, start window, save interval, peak requests, provider quotas, unit assumptions and monthly budget.
-  - [ ] **Task 006** Set operating targets and the exam interruption rule. **Check** — The plan names timing/error/recovery targets, the answer cutoff, the reschedule owner and any outstanding decisions with a due milestone. Trace purchase, refund and disconnected exam through the owning modules.
+  - [x] **Task 003** Describe the shared-family-phone journey. **Check** — The brief distinguishes the learner, payer and guardian, including what happens when siblings share a number.
+    Evidence — BUILD_PLAN.md pilot brief "Shared-family-phone journey" · review against the check · learner, phone holder, payer and guardian defined separately; siblings-share-a-number, switching, shared playback, moving to own phone and profile-limit cases written with results; limits marked configurable; open items have owners and due milestones.
+  - [x] **Task 004** Set content and support responsibilities. **Check** — The decision table covers content rights, languages/captions, supported devices, support hours and who owns finance, privacy and incidents.
+    Evidence — BUILD_PLAN.md pilot brief "Content and support responsibilities" · review against the check · table covers content rights, lesson/UI language, captions, supported devices, support hours, finance, privacy and incident owners; unnamed roles default to the academy owner with naming deadlines in Open decisions.
+  - [x] **Task 005** Estimate launch traffic and cost. **Check** — A worksheet in this plan shows cohort size, start window, save interval, peak requests, provider quotas, unit assumptions and monthly budget.
+    Evidence — BUILD_PLAN.md pilot brief "Launch traffic and cost worksheet" · review against the check · cohort 500 seats (NEET & JEE assumed), 60 s start window, 15 s progress / 30 s exam save interval, ≈53 req/s peak (110 req/s target), quotas per provider, placeholder unit costs, ≈₹1,12,000/month proposed limit; category, limit and vendor prices open with owners and due milestones.
+  - [x] **Task 006** Set operating targets and the exam interruption rule. **Check** — The plan names timing/error/recovery targets, the answer cutoff, the reschedule owner and any outstanding decisions with a due milestone. Trace purchase, refund and disconnected exam through the owning modules.
+    Evidence — BUILD_PLAN.md pilot brief "Operating targets and exam interruption rule" · review against the check · latency/error/queue-age/grading/RPO-RTO targets with alerts and measuring milestone; server-received-before-cutoff rule with auto-finalize; exam owner named as reschedule authority; purchase, refund, disconnected exam and no-charge batch traced through modules; open items added with owners and due milestones.
 
 ### Pilot brief · first paid batch
 
-Status: proposal written in Tasks 001–002 from the planning assumptions above. The academy owner ratifies the open items in the table below. Tasks 003–006 add the family-phone journey, responsibilities, traffic/cost and operating targets to this brief.
+Status: proposal written in Tasks 001–006 from the planning assumptions above. The academy owner ratifies the open items in the table below, each by its due milestone.
 
 **The offer.** One recorded batch in one exam category, sold on the web in INR as a one-time payment for a fixed access period. Lessons are released on a schedule set by the academy. The batch page states what is and is not included (see the feature list), so the pilot can open without live classes or exams.
 
-**The learner.** A school-age student (roughly Class 9–12, so usually a minor) preparing for one entrance exam, studying mainly in a mobile browser on their own or a family Android phone, sometimes on a laptop. One account is one learner, identified by phone OTP. A parent or guardian often pays or consents on the learner's behalf. Payer/guardian roles and shared numbers are defined in Task 003; until then the learner is the account holder and the person who watches lessons.
+**The learner.** A school-age student (roughly Class 9–12, so usually a minor) preparing for one entrance exam, studying mainly in a mobile browser on their own or a family Android phone, sometimes on a laptop. One learner account is one learner. It signs in with a phone OTP, but the phone number is a sign-in contact, not the learner's identity. A parent or guardian often pays or consents on the learner's behalf. See the shared-family-phone journey below.
 
 **Purchase-to-lesson journey (happy path).**
 
@@ -130,6 +135,8 @@ Adding any item from the right column to the first batch's offer moves its relea
 
 **Access and refund terms (Task 002).** These are proposals for the owners to ratify. T37 implements the access rules, T56 the paid grant, T41 refunds and disputes, and T42 invoices and credit notes.
 
+**These values are configuration, not code.** Code reads every number, date and window in this section from configuration, never from a literal in the source. This covers the access end date offset (60 days), the refund window (7 days), the sales-close date, the seat limit, the token expiry bound and the refund-on-approval rule. Changing them after ratification, or for a later batch, needs a configuration change only, with no code change or redeploy. The general rule is in the **Configuration and data** standard.
+
 | Term | Proposed rule |
 |---|---|
 | Access grant | Each grant records learner, batch, source (`purchase`, `free_seat` or `manual`), start, end, and revocation time and reason. A learner can see a batch if they hold at least one grant that is active right now. The server decides this on every playback token, notes download and dashboard read. |
@@ -154,22 +161,228 @@ Adding any item from the right column to the first batch's offer moves its relea
 | **Refund** | Learner C pays on 20 Jan and asks for a refund on 24 Jan (inside the 7-day window). Finance approves it on 24 Jan and Razorpay confirms it on 27 Jan. | The grant is revoked on 24 Jan at approval. The learner sees **Refund processing — access ended** and can no longer play lessons. On 27 Jan the status shows **Refunded** and a credit note is issued. A request made on 5 Feb, outside the window, would be declined and access would stay active until 29 Aug. |
 | **Refund with a second grant** | Learner D holds both a purchase grant and a free seat, and their purchase is refunded. | The purchase grant is revoked. The free seat stays active, so Learner D keeps access until 29 Aug. |
 
+**Shared-family-phone journey (Task 003).** These are proposals. T06 implements sign-in, T39 consent, T08 the profile picker and shared-phone sign-out, T37 grants and T13/T42 payer and invoice details.
+
+| Role | Who it is | What the system records | What it controls |
+|---|---|---|---|
+| **Learner** | The student who studies | A learner account with name, class and age band, linked to one or more sign-in phones | Enrollments, access grants, progress, notes and watermark reference. Each grant belongs to exactly one learner. |
+| **Phone holder** | The person who receives the OTP, often a parent on a family phone | A verified phone number linked to up to N learner accounts (proposal: N = 4) | Signing in and choosing the learner. Holding the phone does not create a learner, grant access or give guardian status. |
+| **Payer** | Whoever pays in Razorpay checkout, often a parent and sometimes the learner | The order records the learner it buys for, plus the payer's name and contact for the invoice | Payment and the refund destination (the original payment method). Paying never makes the payer a learner or a guardian. |
+| **Guardian** | An adult responsible for a minor learner | A consent record **per learner**, with the guardian's name, relation, contact, notice version and evidence (T39) | Consent and its withdrawal for that learner only. A guardian of two siblings gives two separate consents. |
+
+One person can hold several roles. A parent on the family phone is usually phone holder, payer and guardian. An adult learner on their own phone is learner, phone holder and payer, with no guardian.
+
+| Case | What happens | Result |
+|---|---|---|
+| **Minor on a parent's phone** | The parent signs in with OTP and taps **Add learner**. They choose the age band, give guardian consent, enter the child's name and class, and then pay. | One learner account linked to the parent's number. The parent is recorded as guardian and payer on that learner's consent record and order. The child studies under their own account. |
+| **Minor on their own phone, parent pays** | The learner signs in on their own number. The guardian step asks for the guardian's phone, which receives a separate OTP to confirm consent. The parent pays at checkout on either device. | The consent record holds the guardian's verified contact. The order is for the learner and the invoice names the payer. |
+| **Two siblings share one number** | After OTP, a **Who is studying?** screen lists both learners and offers **Add learner**. Each sibling picks their own account. Buying for the second sibling is a separate purchase for that learner. | Two learner accounts with separate grants, progress, notes watermarks, consent records and refunds. Refunding or revoking one sibling's grant does not affect the other. Withdrawing consent for one child restricts only that child. |
+| **Switching learner on a shared device** | A sibling taps **Switch learner** or **Sign out**. | The current learner's private pages are cleared from the screen and browser cache (T08, Task 060). Switching back means choosing the profile again. With profile PIN enabled, it also asks for the PIN. |
+| **One purchase watched by both siblings** | Sibling 2 opens Sibling 1's profile and plays a lesson while Sibling 1 is also watching. | Each learner grant allows one active playback at a time (proposal, configurable). The second stream ends the first. Watermarks identify the learner account. This limits misuse but cannot fully prevent it on a shared phone. |
+| **A sibling gets their own phone** | The learner adds a new number, which receives an OTP, and confirms the move from the old number. | The learner account, grants and progress move to the new number. The other sibling stays on the old number. Nothing is merged or duplicated. |
+| **Number reaches the profile limit, or changes owner** | Adding a fifth learner is refused with a support contact. If a number is reassigned, support uses verified recovery (T54). | No silent merges. Support actions are audited. |
+
+Everything in this journey is configuration, not code: the learner limit per phone, the profile PIN switch, the one-playback-per-grant limit and the age band that triggers the guardian step.
+
+**Content and support responsibilities (Task 004).** These are proposals. Until a named person accepts a role, the **academy owner** holds it. A role marked "to be named" must have a named person and a backup by its due milestone.
+
+| Area | Decision (proposal) | Owner | Evidence / due |
+|---|---|---|---|
+| **Content rights** | The academy owns or holds a written licence for every lesson video, notes PDF and practice sheet. Each teacher signs an agreement before any upload. It covers recording, DRM streaming, editing, use after the teacher leaves, and removal. No third-party material is used without permission, including textbook scans, coaching material and copyrighted music or images. Past exam questions are used only where the source allows it. | Academy owner | Signed agreement on file for each teacher before their first upload (T49/T43). The publish checklist confirms the rights for each item. |
+| **Lesson language** | Lessons are taught in Hindi–English (Hinglish), as in class. Notes are in English, with Hindi terms where helpful. | Lead teacher | Shown on the batch page before T28 |
+| **Captions** | Every published lesson has captions in its spoken language. They are machine-generated, then spot-checked by the teacher for key terms and formulas. Translated captions are not promised. | Lead teacher | Caption file present before a lesson can be published (T43/T15) |
+| **App interface language** | English at launch. A Hindi interface is a later release. All UI text comes from translation files, never hardcoded strings. | Academy owner | T09 |
+| **Lesson count, cadence and teachers** | At least the first 4 weeks of lessons are recorded before sales open. After that, releases follow a published weekly schedule. Each lesson has a named teacher and a reviewer. | Academy owner with lead teacher | Schedule entered in T12/T43 before T28 |
+| **Supported devices** | Android 10+ with current Chrome. iPhone/iPad on the current and previous iOS with Safari. Windows 10+ or macOS with current Chrome, Edge, Firefox or Safari. Minimum screen width 360 px. In-app browsers (WhatsApp, Instagram) show **Open in browser**. Rooted or emulated devices and screen-recording setups may be blocked by DRM. | Tech lead | Real-device playback check recorded at T15. The supported list is published on the help page and read from configuration. |
+| **Support channel and hours** | A web **Get help** form and support email. Hours Mon–Sat, 10:00–19:00 IST, excluding listed holidays. First reply within 1 working day. A payment received without access is answered within 4 working hours. | Support owner (to be named) | Named by T47. Hours and targets come from configuration and appear on the help page. |
+| **Finance** | Approves refunds and excess-charge cases, runs reconciliation, keeps invoice and credit-note records, and works with the chartered accountant on GST. | Finance owner (to be named) | Named before T41. GST rules confirmed at T42. |
+| **Privacy** | Runs age/guardian consent policy, data requests, deletion and withdrawal. Acts as the published grievance contact and the liaison with privacy counsel. | Privacy owner (to be named) | Named before T39. Counsel review recorded at T39 (Task 056). |
+| **Incidents** | Is on call during support hours with a named backup. Can pause new orders while keeping existing lessons available. Coordinates vendor outages, breach assessment and notification, and the student-facing status message. | Incident owner (to be named) | Named with a backup before T26. Pause-orders drill at T28. |
+
+These hours, response targets and the supported-device list are configuration, so changing them needs no code change.
+
+**Launch traffic and cost worksheet (Task 005).** These are planning estimates. Each unit price is a placeholder until the named owner replaces it with a vendor quote or a measured value. Every input in the table is configuration (seat limit, save interval, token bound, spend caps), so a different cohort means recalculating, not changing code. T25 (Task 088) and T21/T22 replace these estimates with measurements.
+
+*Cohort assumptions.*
+
+| Input | Pilot value (proposal) | Basis |
+|---|---|---|
+| Exam category | NEET & JEE (batch name still open) | Largest seeded category. A smaller category such as NDA scales every row below down proportionally. |
+| Paid seat limit | 500 learners | Small enough for one support owner to handle in published hours. Configurable per batch (T12). |
+| Free seats | Up to 25, counted inside the seat limit | Scholarships, staff and reviewers (Task 002) |
+| Registered accounts | 2,000 | Includes visitors who sign in but do not buy (about 4 per buyer) |
+| Active learners on a normal day | 70% of seats = 350 | — |
+| Viewing per active learner | 1 hour per day, about 22 study days per month | Recorded lessons only; no live classes or exams in the pilot |
+| Peak window | 19:00–22:00 IST, and the first 30 minutes after a scheduled release | Release times come from T43 configuration |
+
+*Pilot peak load (recorded batch).*
+
+| Quantity | Calculation | Estimate | Design target (×2 headroom) |
+|---|---|---|---|
+| Normal evening concurrent viewers | 350 active × 1 h ÷ 3 h window | ≈ 117 | — |
+| Release-spike concurrent viewers | 50% of 500 seats open the new lesson within 30 min | 250 | **500 concurrent viewers** |
+| Lesson start window | 250 starts spread over 60 s at release | ≈ 4 starts/s | — |
+| API calls per lesson start | dashboard, lesson, access check + playback token, notes list, progress read, progress write ≈ 6 | ≈ 25 req/s during the start window | — |
+| Progress save interval | One save every 15 s per playing viewer (configurable) | 250 ÷ 15 ≈ 17 req/s | — |
+| Playback token refresh | Token bound 5 min (T37 sets it) | 250 ÷ 300 ≈ 1 req/s | — |
+| Page and asset loads to the API | Navigation, notes downloads, help pages | ≈ 10 req/s | — |
+| **Peak API requests** | Sum of the rows above | **≈ 53 req/s** | **≈ 110 req/s** |
+| Sales-opening burst | 1,000 visitors in the first hour. Checkout start, payment-status polling and webhooks ≈ 15 calls per buyer, 300 buyers | ≈ 5 req/s; public pages served from the CDN | Covered by the target above |
+| Video bandwidth | Served by VdoCipher's CDN, about 0.5 GB per viewer-hour at 720p | 250 viewers ≈ 280 Mbit/s at peak | Not on the academy origin |
+
+*Later first test (not in the pilot, input to T21).* Same 500-learner cohort, a 60 s start window and a 30 s answer save interval. Starts: 500 ÷ 60 ≈ 8 req/s. Saves: 500 ÷ 30 ≈ 17 req/s. Deadline burst: 80% of 500 submit in the last 30 s ≈ 13 req/s. Design target is about 3× the sum, roughly 120 req/s. The 100k case in the sizing example at the end of this plan is about 100× larger and belongs to T59.
+
+*Monthly volumes.*
+
+| Item | Calculation | Monthly volume |
+|---|---|---|
+| Viewer-hours | 350 active × 1 h × 22 days | ≈ 7,700 → plan for **8,000** |
+| OTP SMS | (2,000 new sign-ins + 500 learners × 2 new-device logins) × 1.3 for resends | ≈ 3,900 → **5,000 SMS cap** |
+| Live attendee-hours | Live classes not promised in the pilot | 0 |
+| Orders | 500 seats, mostly in the sales month | ≈ 500 + retries |
+| Emails (receipts, invoices, credit notes) | ≈ 3 per order + support | ≈ 2,000 |
+
+*Provider quotas to confirm.*
+
+| Provider | Quota or limit to confirm | Pilot needs | Owner · due |
+|---|---|---|---|
+| MSG91 | DLT sender ID and OTP template approved, throughput per minute, monthly SMS cap set on the account | ≥ 60 OTP/min during the sales burst; 5,000 SMS per month | Tech lead · T06 (Task 038) |
+| Razorpay | Live account after KYC, API rate limits, webhook delivery and retry policy, settlement cycle | ≈ 500 orders in the sales month | Finance owner · T13 |
+| VdoCipher | Plan bandwidth or viewer-hour allowance, storage hours, concurrent-playback limit, overage price | 8,000 viewer-hours per month, 500 concurrent, about 60 h of stored lessons | Tech lead · T15 |
+| 100ms | Not used in the pilot | 0 | Tech lead · T22 |
+| AWS (ap-south-1) | Fargate vCPU quota, RDS instance class availability, SES production access and sending rate, budget alarms | Small production + staging footprint | Tech lead · T25 (Task 088) |
+
+*Unit cost assumptions (placeholders, INR, excluding GST unless stated).*
+
+| Unit | Planning value | Replace with |
+|---|---|---|
+| OTP SMS | ₹0.25 per SMS | MSG91 quote at T06 |
+| Recorded viewer-hour (DRM + CDN) | ₹4 per viewer-hour, or the plan minimum if higher | VdoCipher quote at T15 |
+| Live attendee-hour | ₹20 per attendee-hour (for later live classes only) | 100ms quote at T22 |
+| Payment fee | 2% of the order amount + 18% GST on the fee | Razorpay agreement at T13 |
+| AWS production | ₹40,000 per month (2 web, 2 API, 1 worker task; small Multi-AZ PostgreSQL; small Redis; NAT; CloudFront; S3) | Cost estimate at Task 088 |
+| AWS staging | ₹15,000 per month, scaled down outside rehearsals | Cost estimate at Task 088 |
+| Monitoring, error tracking and email | ₹5,000 per month | Plans chosen at T26/T24 |
+
+*Monthly budget (pilot steady state).*
+
+| Line | Calculation | ₹ per month |
+|---|---|---|
+| Recorded video | 8,000 h × ₹4 | 32,000 |
+| OTP | 5,000 × ₹0.25 | 1,250 |
+| AWS production | — | 40,000 |
+| AWS staging | — | 15,000 |
+| Monitoring, error tracking and email | — | 5,000 |
+| Subtotal | — | 93,250 |
+| Contingency 20% | — | 18,650 |
+| **Proposed monthly spend limit** | — | **≈ ₹1,12,000** (≈ ₹224 per seat per month) |
+
+Payment fees are not included in this limit because they scale with revenue: fee = 2% × price × orders, plus 18% GST on the fee. With a synthetic price of ₹10,000 and 500 orders, that is ₹1,00,000 + ₹18,000 GST, mostly in the sales month. Load-test rehearsals (T21, T59) get their own budget in T25/T59 and are not part of this limit.
+
+Spend controls: AWS budget alarms at 50%, 80% and 100% of the limit (T25). MSG91 has an account-level monthly SMS cap, and T06 enforces an application-level SMS limit (Task 039). The VdoCipher plan is set to alert before overage. The academy owner and finance owner ratify the limit, and the pilot price should cover at least the per-seat cost over the access period.
+
+**Operating targets and exam interruption rule (Task 006).** These are proposals, measured at the design load from the Task 005 worksheet. They expand the candidate pilot targets at the end of this plan. T26 builds the alerts, T21/T26 record measured values, and T28 holds expansion if a target is missed. Every threshold is configuration.
+
+*Timing, error and recovery targets.*
+
+| Area | Target (proposal) | Alert / action | Measured at |
+|---|---|---|---|
+| Authenticated API reads (dashboard, lesson, notes list) | p95 ≤ 300 ms, p99 ≤ 1 s at 110 req/s | p95 > 500 ms for 10 min pages the incident owner | T26 dashboard; T28 pilot traffic |
+| Playback token issue | p95 ≤ 500 ms; ≥ 99.5% success excluding denied access | Success < 99% for 5 min → alert and check VdoCipher status | T15, T26 |
+| Server errors (5xx) | < 0.1% of requests per day on checkout, grant, playback-token and save endpoints; < 0.5% overall | > 1% over 5 min → page | T26 |
+| Payment to access | 99% of verified captures grant access within 60 s | Any verified capture without access for 5 min → alert (T56/T47) | T56, T28 |
+| Exam answer save | ≥ 99.9% of valid saves acknowledged within 2 s; zero acknowledged answers lost | Save p99 > 2 s for 1 min during an exam → exam owner alerted | T21 |
+| Submission receipt | p99 ≤ 3 s, including auto-finalization at the cutoff | Any attempt not finalized 2 min after cutoff → alert | T21 |
+| Queue age | Oldest pending outbox event or job ≤ 60 s normally | > 5 min → alert; > 15 min → incident | T38, T26 |
+| Grading | All submissions graded within 15 min of the exam window closing | Oldest ungraded > 10 min → alert | T20, T21 |
+| Reconciliation | Daily provider import; no unexplained difference older than 2 working days | Aged difference → finance owner | T47 |
+| Learner availability | 99.5% per month for sign-in, dashboard and playback during the pilot | Monthly review at T28 | T26 |
+| Data recovery | RPO 15 min, RTO 4 h for a regional database restore; worker restart loses zero acknowledged events | Restore rehearsal must meet both or the gap is recorded with an owner | T26 (Task 092), repeated at T21/T28 |
+| Vendor outage | Student-facing status message within 30 min during support hours | Incident owner posts it and pauses orders if needed | T26, T28 drill |
+
+*Exam answer cutoff and interruption rule.* Exams are not in the pilot. This rule is fixed now so T51/T52/T19 build against it and the first advertised test can publish it.
+
+| Situation | Rule shown to students |
+|---|---|
+| Time source | The server clock is authoritative. The timer keeps running during a disconnect; it never pauses. |
+| Answer cutoff | An answer counts if the server received and committed it before the attempt's end time. Configurable network grace: 0 s by default. Edits that reach the server after the cutoff are not counted, even if the device made them earlier. |
+| At the cutoff | The server finalizes the attempt automatically with the latest committed answers and issues one submission receipt, whether or not the device is online. |
+| Short disconnect (own network) | The player keeps answers on the device, shows **Not saved — reconnecting** and the time of the last confirmed save. On reconnect before the cutoff it syncs, and the screen marks which answers reached the server. The attempt resumes on the same or another device if time remains. |
+| Individual connectivity loss | No automatic reschedule or extra time. A learner may request review through support within 24 h. Approval only if server logs show a platform fault for that attempt. |
+| Platform-wide interruption | If server-side failures affect ≥ 5% of active attempts or last ≥ 2 min inside the exam window, results are held. Within 30 min of the window closing, the exam owner decides: extend for affected attempts, void and reschedule the paper, or keep results with an explanation. Every decision is audited and announced. |
+| Accommodations | Extra time recorded in advance on the paper assignment (T51), not granted during the exam. |
+
+**Reschedule owner:** the **exam owner** (lead teacher until a person is named), with the academy owner as backup. They decide individual reviews and platform-wide interruptions, and void or reschedule attempts through the audited tool (T53). They must be named before the first advertised test (T21).
+
+*Traces through the owning modules.* Module paths are under `apps/api/src`. "Outbox" means the durable event written in the same transaction (T38).
+
+**Purchase (paid sale).**
+
+| # | Step | Owning module | Durable record | If it fails |
+|---|---|---|---|---|
+| 1 | Learner opens the batch page | `catalog` | Published batch and current price version | Search down → browse still works (T11) |
+| 2 | Signs in, picks the learner, completes guardian consent | `identity`, `privacy` | Session; consent record for the learner | OTP outage → recoverable error; no order created |
+| 3 | Taps **Buy** | `commerce/orders` | Order with learner, payer, price/tax snapshot, idempotency key | Retry reuses the open order |
+| 4 | Pays in Razorpay hosted checkout | Razorpay | — (card/UPI data never reaches the academy) | Cancel → order stays open, no grant |
+| 5 | Capture webhook (or status poll) | `commerce/webhooks` | Provider event inbox (unique provider ID); payment record | Lost webhook → `commerce/reconciliation` poll recovers it; alert after 5 min |
+| 6 | Verified capture grants access | `enrollments` | `purchase` grant + outbox event, one transaction | Mismatch → finance review, no grant |
+| 7 | Worker issues invoice and email | jobs worker → `commerce/invoices` | Invoice number and private PDF | Retries; dead-letter visible to finance |
+| 8 | Dashboard shows **Access active** | web dashboard (T14) via `enrollments` access decision | — | Before step 6 shows **Payment pending** |
+| 9 | Plays lesson, resumes later | `learning/video`, `learning/progress` | Playback token (short-lived); progress position | Vendor down → retry state; progress kept |
+
+**Refund.**
+
+| # | Step | Owning module | Durable record | If it fails |
+|---|---|---|---|---|
+| 1 | Learner asks via **Get help** with the order reference | support lookup in `commerce/reconciliation` (T47) | Support case | — |
+| 2 | Finance checks eligibility from the configured window | `commerce/refunds` | Refund request: requested → approved, actor and reason | Outside window and no academy fault → declined, access unchanged |
+| 3 | Approval revokes this grant only | `enrollments` | Grant revoked with reason `refund` + outbox event, one transaction | Other active grants keep access (Task 064) |
+| 4 | Worker calls the Razorpay refund API | jobs worker → `commerce/refunds` | Provider refund reference; state processing | Ambiguous result → status check before retry |
+| 5 | Refund webhook confirms | `commerce/webhooks` → `commerce/refunds` | State completed | Fails permanently → finance restores the grant with a reason |
+| 6 | Credit note issued | `commerce/invoices` | Credit note linked to the invoice | Retry from outbox |
+| 7 | Dashboard shows **Refunded** | web dashboard via `commerce` and `enrollments` | — | Before step 5 shows **Refund processing — access ended** |
+
+**Disconnected exam (later release).**
+
+| # | Step | Owning module | Durable record | If it fails |
+|---|---|---|---|---|
+| 1 | Learner starts the exam | `assessments/attempts` checks `enrollments` and `privacy` | Attempt bound to the frozen paper version (`assessments/papers`) and server end time | No active grant → denied |
+| 2 | Answers save every 30 s with sequence numbers | `assessments/attempts` | Committed answers in PostgreSQL; acknowledgment to the device | Stale sequence ignored |
+| 3 | Network drops | web test player (T19) | Local draft namespaced by learner and attempt | Shows last confirmed save time |
+| 4 | Reconnects before the cutoff | `assessments/attempts` | Batched sync committed; acknowledgments update the screen | Second device takes over the same attempt |
+| 5 | Cutoff reached (online or not) | `assessments/attempts` + jobs worker timer | Final answer set frozen; one submission receipt | Worker restart → finalization resumes from the durable deadline |
+| 6 | Grading | `assessments/grading` | Versioned per-question scores | Replay gives the same score version |
+| 7 | Results, or hold after an interruption | `assessments/results` | Published result version; exam owner's audited decision | Platform interruption → results held until decided |
+
+**No-charge batch.** A zero-price batch skips steps 3–7 of the purchase trace. Claiming a seat calls `enrollments` directly and creates a `free_seat` grant with the reason `no-charge batch`. Consent, the seat limit and the access end date still apply. No order, invoice or refund is created. The shared-family-phone cases (Task 003) apply unchanged, because grants and attempts belong to the learner, not the phone.
+
 **Open decisions for this brief.**
 
 | Decision | Proposal | Owner | Due |
 |---|---|---|---|
-| Exam category and batch name | One of the seeded categories (for example NEET & JEE or NDA) | Academy owner | Task 005 (cohort sizing depends on it) |
+| Exam category and batch name | NEET & JEE assumed in the Task 005 worksheet; batch name open. A different category means rescaling the worksheet. | Academy owner | Before batch setup in T12 |
+| Seat limit and monthly spend limit | 500 paid seats (up to 25 free inside it); ≈ ₹1,12,000 per month excluding payment fees, per the Task 005 worksheet | Academy owner with finance owner | Ratify before T25 (Task 088) |
+| Vendor unit prices and quotas | Placeholder values in the Task 005 worksheet | Tech lead (MSG91, VdoCipher, AWS), finance owner (Razorpay) | T06, T13, T15, Task 088 |
+| Operating targets | As in the Task 006 targets table | Academy owner with tech lead | Ratify before T26; measured values recorded at T26/T21/T28 |
+| Exam owner (reschedule authority) and backup | Lead teacher until named; academy owner as backup | Academy owner | Before T51; named before the first advertised test (T21) |
+| Exam network grace and platform-interruption threshold | 0 s grace; ≥ 5% of attempts or ≥ 2 min outage; decision within 30 min | Exam owner with tech lead | T52; published with the first advertised test |
+| No-charge batch claim flow | Self-claim creates a `free_seat` grant with reason `no-charge batch` | Academy owner | T37 (Task 061) |
 | Batch price | Fixed one-time INR price, GST treatment confirmed by the chartered accountant | Academy owner with finance owner | Before batch setup in T12; GST confirmed at T42 |
 | Access end date, refund window and refund-on-approval rule | As in the access and refund terms above (last release + 60 days; 7 days or before start; revoke at approval) | Academy owner with finance owner | Ratify before T41; publish on the batch page before T28 |
-| Minimum learner age and guardian rule | Learners under 18 go through the guardian step | Academy owner with privacy counsel | Task 003, confirmed at T39 |
-| Number of lessons, release cadence and teachers | Weekly releases from a prepared backlog | Academy owner and lead teacher | Task 004 |
-| Support channel and hours | Web help form plus a published support window | Support owner (to be named) | Task 004 |
+| Minimum learner age and guardian rule | Learners under 18 go through the guardian step; separately verified guardian contact when the minor uses their own phone | Academy owner with privacy counsel | Confirmed at T39 (Task 053) |
+| Learner limit per phone and profile PIN | 4 learners per number; profile PIN off by default, can be turned on per household | Academy owner with privacy owner | T08 (Task 059) |
+| Invoice name when parent pays | Invoice names the payer and references the learner | Finance owner with chartered accountant | T42 (Task 108) |
+| Playback limit per grant | One active playback per learner grant | Academy owner | T15 |
+| Named people for support, finance, privacy and incidents | Academy owner holds each role until named; each role needs a backup | Academy owner | Privacy before T39, finance before T41, incidents before T26, support by T47 |
+| Lead teacher and recorded backlog | First 4 weeks recorded before sales open; teacher agreements signed | Academy owner | Before first upload (T43); backlog ready before T28 |
+| Captions, lesson language and device list | As in the content and support responsibilities table | Lead teacher and tech lead | Captions at T43/T15; device check at T15 |
 
 - [ ] **T01 Monorepo setup** — Requires T36.
   - **Change** — Root pnpm workspace, Turbo config, `apps/{web,api}` and `packages/{ui,types,config}`. Pin tool versions, enable strict TypeScript, ESLint, Prettier, Husky and lint-staged. Initialize Git if needed.
   - **Verify** — From a clean install, `pnpm dev` serves web and API together. Run both smoke checks and production builds.
   - **Security and performance** — Keep client-safe config separate. Track the lockfile and ignore secrets.
-  - [ ] **Task 007** Initialize the pnpm workspace and Git ignores. **Check** — A frozen install succeeds with the pinned package manager, produces the tracked lockfile and leaves local secrets ignored.
+  - [x] **Task 007** Initialize the pnpm workspace and Git ignores. **Check** — A frozen install succeeds with the pinned package manager, produces the tracked lockfile and leaves local secrets ignored.
+    Evidence — package.json (packageManager pnpm@10.33.0, engines Node 22, npm/yarn blocked), pnpm-workspace.yaml, .npmrc, .nvmrc, .gitignore, .gitattributes, pnpm-lock.yaml · `pnpm install --frozen-lockfile` after removing node_modules, `npm install`, `git check-ignore` on .env/.env.local/apps/api/.env/*.pem · frozen install passed on pnpm 10.33.0 (Windows, Node 22.23.1); npm refused with notsup; secrets ignored, .env.example and lockfile tracked. First commit/push to origin pending owner go-ahead.
   - [ ] **Task 008** Create the Next.js web app. **Check** — Its workspace command serves a page locally and its production build succeeds.
   - [ ] **Task 009** Create the NestJS API app. **Check** — Its workspace command serves a minimal response and its production build succeeds.
   - [ ] **Task 010** Wire shared UI, types and strict configuration. **Check** — Each package resolves from its intended consumer and the example imports typecheck without exposing server config to the browser.
