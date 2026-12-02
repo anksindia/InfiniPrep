@@ -22,5 +22,32 @@ services:
       timeout: 3s
       retries: 10
 
+  redis:
+    # Valkey is the Redis-compatible engine ElastiCache offers; keep the version
+    # aligned with the engine chosen in T25. BullMQ requires noeviction.
+    image: valkey/valkey:9.0.8-alpine3.24
+    restart: unless-stopped
+    command:
+      - valkey-server
+      - --requirepass
+      - ${REDIS_PASSWORD:-infiniprep_dev_only}
+      - --appendonly
+      - "yes"
+      - --maxmemory-policy
+      - noeviction
+    environment:
+      # Lets the health check authenticate without putting the password in its arguments.
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-infiniprep_dev_only}
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6380}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   postgres-data:
+  redis-data:
