@@ -1,0 +1,3 @@
+{
+  "extends": "@infiniprep/config/tsconfig/library.json"
+}
