@@ -1,3 +1,11 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# eslint-config-next 16.4.6 bundles plugins whose peer ranges stop at ESLint 9.
+# Their rules were verified on ESLint 10.16.0 in Task 012; recheck on upgrade.
+peerDependencyRules:
+  allowedVersions:
+    eslint-plugin-import>eslint: "10"
+    eslint-plugin-jsx-a11y>eslint: "10"
+    eslint-plugin-react>eslint: "10"
