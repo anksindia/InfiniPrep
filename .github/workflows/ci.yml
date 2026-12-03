@@ -1,6 +1,7 @@
 # Clean-checkout CI: frozen install, then lint, format check, typecheck and build
 # in one job, unit and service integration tests, coverage gates and a migration
-# smoke check in another, and API contract compatibility in a third.
+# smoke check in another, API contract compatibility in a third, and secret,
+# dependency and workflow scanning in a fourth.
 # Actions are pinned to commit SHAs; bump the SHA and the version comment together.
 name: CI
 
@@ -169,3 +170,29 @@ jobs:
           fi
           git show "$base:apps/api/openapi.json" > "$RUNNER_TEMP/base-openapi.json"
           scripts/ci/api-breaking-changes.sh "$RUNNER_TEMP/base-openapi.json" apps/api/openapi.json
+
+  security:
+    name: Secret, dependency and workflow scanning
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # Full history so every past commit is scanned for secrets.
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Secrets in git history (gitleaks)
+        run: scripts/ci/security-scan.sh secrets
+
+      - name: Known vulnerabilities in dependencies (osv-scanner)
+        run: scripts/ci/security-scan.sh deps
+
+      - name: Workflow security (zizmor)
+        run: scripts/ci/security-scan.sh workflows
+
+      # Each scanner must still flag a generated secret, a vulnerable package
+      # and an over-privileged workflow.
+      - name: Scanner self-test
+        run: scripts/ci/security-scan.sh self-test

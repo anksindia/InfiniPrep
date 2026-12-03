@@ -1,0 +1,11 @@
+# Secret scanning rules for gitleaks (scripts/ci/security-scan.sh).
+# Default rules apply; allowlists stay narrow and say why.
+title = "InfiniPrep gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Container image references such as valkey/valkey:9.0.8-alpine3.24 trip generic-api-key"
+regexTarget = "line"
+regexes = ['''^\s*image:\s*[\w./-]+(:[\w.-]+)?(@sha256:[0-9a-f]{64})?\s*$''']
