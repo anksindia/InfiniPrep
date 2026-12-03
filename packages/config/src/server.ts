@@ -10,6 +10,11 @@ export type NodeEnv = "development" | "test" | "production";
 export interface ServerConfig {
   nodeEnv: NodeEnv;
   apiPort: number;
+  /** Load balancer hops in front of the API; 0 means use the socket address. */
+  trustProxyHops: number;
+  cors: { allowedOrigins: string[] };
+  /** Per client IP and route, counted in Redis so every API instance shares the budget. */
+  rateLimit: { limit: number; windowSeconds: number };
   database: { url: string; poolMax: number };
   redis: { url: string };
   storage: { endpoint: string; accessKey: string; secretKey: string; bucket: string };
@@ -85,6 +90,31 @@ class Reader {
     return value;
   }
 
+  origins(name: string): string[] {
+    const value = this.string(name);
+    if (value === "") return [];
+    const origins = value.split(",").map((origin) => origin.trim());
+    for (const origin of origins) {
+      let parsed: URL | undefined;
+      try {
+        parsed = new URL(origin);
+      } catch {
+        // Reported below.
+      }
+      if (
+        !parsed ||
+        (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
+        parsed.origin !== origin
+      ) {
+        this.problems.push(
+          `${name} must be a comma-separated list of origins like https://example.com (no path or trailing slash)`,
+        );
+        break;
+      }
+    }
+    return origins;
+  }
+
   nodeEnv(): NodeEnv {
     const value = this.raw("NODE_ENV") ?? "development";
     if (value === "development" || value === "test" || value === "production") return value;
@@ -100,6 +130,12 @@ export function readServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
   const config: ServerConfig = {
     nodeEnv,
     apiPort: read.int("PORT", 1, 65535, 3001),
+    trustProxyHops: read.int("TRUST_PROXY_HOPS", 0, 5, 0),
+    cors: { allowedOrigins: read.origins("CORS_ALLOWED_ORIGINS") },
+    rateLimit: {
+      limit: read.int("RATE_LIMIT_MAX", 1, 100_000, 120),
+      windowSeconds: read.int("RATE_LIMIT_WINDOW_SECONDS", 1, 3600, 60),
+    },
     database: {
       url: read.url("DATABASE_URL", ["postgres", "postgresql"]),
       // Keep pools small; many API instances share one database.

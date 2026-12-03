@@ -2,15 +2,14 @@
 // appears in the generated OpenAPI contract. Run after `pnpm build`.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { createApp, OPENAPI_JSON_PATH } from "../dist/app.factory.js";
+import { OPENAPI_JSON_PATH } from "../dist/app.factory.js";
+import { startApp } from "./support.mjs";
 
 let app;
 let baseUrl;
 
 before(async () => {
-  app = await createApp({ nodeEnv: "test" });
-  await app.listen(0, "127.0.0.1");
-  baseUrl = await app.getUrl();
+  ({ app, baseUrl } = await startApp());
 });
 
 after(async () => {

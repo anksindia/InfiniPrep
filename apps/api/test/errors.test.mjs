@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { createApp, OPENAPI_JSON_PATH } from "../dist/app.factory.js";
+import { startApp, testConfig } from "./support.mjs";
 
 const ROUTE = "/v1/contract-fixtures";
 const VALID = {
@@ -15,9 +16,7 @@ let app;
 let baseUrl;
 
 before(async () => {
-  app = await createApp({ nodeEnv: "test", contractFixtures: true });
-  await app.listen(0, "127.0.0.1");
-  baseUrl = await app.getUrl();
+  ({ app, baseUrl } = await startApp({ contractFixtures: true }));
 });
 
 after(async () => {
@@ -110,7 +109,7 @@ test("the spec documents the error body on the fixture's 400 response", async ()
 
 test("production refuses to mount the fixture routes", async () => {
   await assert.rejects(
-    createApp({ nodeEnv: "production", contractFixtures: true }),
+    createApp({ config: testConfig({ nodeEnv: "production" }), contractFixtures: true }),
     /must not be mounted/,
   );
 });

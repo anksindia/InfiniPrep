@@ -23,9 +23,9 @@ function loadConfig(): ServerConfig {
 }
 
 async function bootstrap(): Promise<void> {
-  const { apiPort, nodeEnv } = loadConfig();
-  const app = await createApp({ nodeEnv });
-  await app.listen(apiPort);
+  const config = loadConfig();
+  const app = await createApp({ config });
+  await app.listen(config.apiPort);
 }
 
 await bootstrap();

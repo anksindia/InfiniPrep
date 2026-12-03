@@ -2,7 +2,8 @@ import { ValidationPipe, VersioningType } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from "@nestjs/swagger";
-import type { NodeEnv } from "@infiniprep/config/server";
+import type { ServerConfig } from "@infiniprep/config/server";
+import helmet from "helmet";
 import { AppModule } from "./app.module.js";
 import {
   ApiErrorResponse,
@@ -13,10 +14,25 @@ import { ApiExceptionFilter } from "./common/errors/api-exception.filter.js";
 
 export const OPENAPI_JSON_PATH = "openapi.json";
 
+export type AppConfig = Pick<
+  ServerConfig,
+  "nodeEnv" | "trustProxyHops" | "cors" | "rateLimit" | "redis"
+>;
+
+const corsOptions = {
+  origin: true,
+  credentials: true,
+  methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
+  exposedHeaders: ["Retry-After"],
+  maxAge: 600,
+};
+
 export interface AppOptions {
-  nodeEnv: NodeEnv;
+  config: AppConfig;
   /** Mounts the test-only routes under /v1/contract-fixtures. */
   contractFixtures?: boolean;
+  /** Redis key prefix for rate-limit counters; tests isolate each run with their own. */
+  rateLimitKeyPrefix?: string;
 }
 
 export function buildOpenApiDocument(app: NestExpressApplication): OpenAPIObject {
@@ -29,17 +45,35 @@ export function buildOpenApiDocument(app: NestExpressApplication): OpenAPIObject
  * get the same routes, versioning, validation, errors and OpenAPI contract.
  */
 export async function createApp({
-  nodeEnv,
+  config,
   contractFixtures = false,
+  rateLimitKeyPrefix = "rate-limit",
 }: AppOptions): Promise<NestExpressApplication> {
+  const { nodeEnv } = config;
   if (contractFixtures && nodeEnv === "production") {
     throw new Error("Contract fixture routes must not be mounted in production");
   }
   const app = await NestFactory.create<NestExpressApplication>(
-    AppModule.register({ contractFixtures }),
+    AppModule.register({
+      redisUrl: config.redis.url,
+      rateLimit: { ...config.rateLimit, keyPrefix: rateLimitKeyPrefix },
+      contractFixtures,
+    }),
     nodeEnv === "test" ? { logger: false } : {},
   );
   app.disable("x-powered-by");
+  // Rate limits key on the client IP, which is only real behind a known number of proxies.
+  app.set("trust proxy", config.trustProxyHops);
+  app.use(helmet());
+  // Origins outside the list get no CORS headers at all, so browsers block the response.
+  const allowedOrigins = new Set(config.cors.allowedOrigins);
+  app.enableCors((request: { header(name: string): string | undefined }, callback) => {
+    const origin = request.header("origin");
+    callback(
+      null,
+      origin !== undefined && allowedOrigins.has(origin) ? corsOptions : { origin: false },
+    );
+  });
   app.enableShutdownHooks();
   // Routes opt in with `version: "1"` and are served under /v1.
   app.enableVersioning({ type: VersioningType.URI });
