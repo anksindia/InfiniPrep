@@ -111,8 +111,13 @@ export function requestLogging(root: Logger, context: AsyncLocalStorage<Logger>)
       res.setHeader(REQUEST_ID_HEADER, id);
       return id;
     },
-    customLogLevel: (_req, res, error) =>
-      error || res.statusCode >= 500 ? "error" : res.statusCode >= 400 ? "warn" : "info",
+    customLogLevel: (req, res, error) => {
+      // Probes arrive every few seconds: successes are silent and a failing
+      // readiness check is a warning, not one error per probe during an outage.
+      if (req.url?.startsWith("/health/")) return res.statusCode >= 400 ? "warn" : "silent";
+      if (error || res.statusCode >= 500) return "error";
+      return res.statusCode >= 400 ? "warn" : "info";
+    },
     serializers: {
       // pino-http installs its own error serializer unless given this one.
       err: serializeError,

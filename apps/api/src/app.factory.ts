@@ -24,7 +24,7 @@ export const OPENAPI_JSON_PATH = "openapi.json";
 
 export type AppConfig = Pick<
   ServerConfig,
-  "nodeEnv" | "logging" | "trustProxyHops" | "cors" | "rateLimit" | "redis"
+  "nodeEnv" | "logging" | "trustProxyHops" | "cors" | "rateLimit" | "database" | "redis"
 >;
 
 const corsOptions = {
@@ -66,6 +66,7 @@ export async function createApp({
   }
   const app = await NestFactory.create<NestExpressApplication>(
     AppModule.register({
+      database: config.database,
       redisUrl: config.redis.url,
       rateLimit: { ...config.rateLimit, keyPrefix: rateLimitKeyPrefix },
       contractFixtures,

@@ -4,11 +4,15 @@ import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import type { Redis } from "ioredis";
 import { AppController } from "./app.controller.js";
 import { RedisThrottlerStorage } from "./common/rate-limit/redis-throttler.storage.js";
+import { HealthController } from "./health/health.controller.js";
+import { HealthService } from "./health/health.service.js";
+import { DatabaseModule, type DatabaseOptions } from "./infra/database.js";
 import { REDIS_CLIENT, RedisModule } from "./infra/redis.js";
 import { StatusController } from "./status/status.controller.js";
 import { ContractFixtureController } from "./testing/contract-fixture.controller.js";
 
 export interface AppModuleOptions {
+  database: DatabaseOptions;
   redisUrl: string;
   rateLimit: {
     limit: number;
@@ -23,6 +27,7 @@ export interface AppModuleOptions {
 @Module({})
 export class AppModule {
   static register({
+    database,
     redisUrl,
     rateLimit,
     contractFixtures = false,
@@ -30,6 +35,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [
+        DatabaseModule.forRoot(database),
         RedisModule.forRoot(redisUrl),
         ThrottlerModule.forRootAsync({
           inject: [REDIS_CLIENT],
@@ -42,10 +48,11 @@ export class AppModule {
       ],
       controllers: [
         AppController,
+        HealthController,
         StatusController,
         ...(contractFixtures ? [ContractFixtureController] : []),
       ],
-      providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+      providers: [HealthService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
     };
   }
 }

@@ -15,6 +15,12 @@ export function testConfig(overrides = {}) {
     trustProxyHops: 0,
     cors: { allowedOrigins: [ALLOWED_ORIGIN] },
     rateLimit: { limit: 1000, windowSeconds: 60 },
+    database: {
+      url:
+        process.env.DATABASE_URL ??
+        "postgresql://infiniprep:infiniprep_dev_only@127.0.0.1:5432/infiniprep",
+      poolMax: 2,
+    },
     redis: { url: process.env.REDIS_URL ?? "redis://:infiniprep_dev_only@127.0.0.1:6380" },
     ...overrides,
   };

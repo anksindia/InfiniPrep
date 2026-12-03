@@ -34,3 +34,18 @@ export interface ApiErrorBody {
     requestId?: string;
   };
 }
+
+export type HealthCheckName = "database" | "redis";
+
+export interface HealthCheckResult {
+  status: "up" | "down";
+  latencyMs: number;
+  /** Why a check failed, as a category only; never driver messages or addresses. */
+  reason?: "timeout" | "unreachable";
+}
+
+/** Body of GET /health/ready: 200 when every check is up, otherwise 503. */
+export interface ReadinessReport {
+  status: "ok" | "unavailable";
+  checks: Record<HealthCheckName, HealthCheckResult>;
+}
