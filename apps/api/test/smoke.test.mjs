@@ -19,7 +19,10 @@ after(async () => {
 test("GET /v1/status answers", async () => {
   const response = await fetch(`${baseUrl}/v1/status`);
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { service: "infiniprep-api", status: "ok" });
+  assert.deepEqual(await response.json(), {
+    service: "infiniprep-api",
+    status: "broken-on-purpose",
+  });
 });
 
 test("the generated spec documents GET /v1/status", async () => {
