@@ -411,7 +411,16 @@ Spend controls: AWS budget alarms at 50%, 80% and 100% of the limit (T25). MSG91
   - [x] **Task 017** Validate environment configuration. **Check** — The example config starts the stack, while a missing required value gives a named, redacted startup error.
     Evidence — packages/config/src/server.ts (validated ServerConfig for API port, database URL and bounded pool size 1–100 with a default of 10, Redis, storage, search and SMTP; errors list variable names and rules only; production rejects `dev_only` placeholders), public.ts (NEXT_PUBLIC_API_BASE_URL must be http(s)), apps/api/src/main.ts (loads the root .env outside production, exits 1 on ConfigError; PORT fallback 3001 now validated), .env.example (DATABASE_URL, REDIS_URL, SEARCH_API_KEY, NODE_ENV, PORT, NEXT_PUBLIC_API_BASE_URL) · `cp .env.example .env`, `pnpm services:up`, psql/RESP/HTTP checks with the example URLs, `node dist/main.js` + curl, then runs with SEARCH_API_KEY empty, a mysql:// DATABASE_URL containing a fake password, and NODE_ENV=production · all five services healthy and the API answered `status: ok`; missing key gave "SEARCH_API_KEY is required but missing or empty" and exit 1; the bad URL was named without the password appearing in the output; production listed all five placeholder secrets by name only. The empty-volume start of the whole stack is recorded under T02; typecheck, lint and builds passed.
 
-- [ ] **T03 API skeleton** — Requires T02.
+- [x] **T03 API skeleton** — Requires T02.
+  Evidence — Tasks 018–022 · parent review:
+  - Clean API build, then build, lint, typecheck and 24/24 contract tests, all passing.
+  - Valid and invalid requests and the shared error body (Task 019).
+  - Denied origins, security headers and a rate limit shared by two instances (Task 020).
+  - Redacted errors and logs, traced by request ID (Tasks 019 and 021).
+  - Database unavailability: the process stays live while readiness gives 503 within its 1 s check timeout (Task 022).
+  - Routes under /v1 with a generated OpenAPI contract (Task 018).
+  - Request IDs, safe error bodies, bounded health checks and Redis-backed limits are in place.
+  - Still open: rate limiting fails open while Redis is down (by design, reported by readiness), and graceful draining on SIGTERM belongs with deployment.
   - **Change** — API bootstrap, shared errors, `/v1` routes, OpenAPI, validation, Helmet, CORS, rate limits, Pino, liveness and readiness.
   - **Verify** — Contract-test valid and invalid requests, denied origins, redacted errors and database unavailability. A process can stay live while its readiness check fails.
   - **Security and performance** — Use request IDs, safe error bodies and bounded health checks. Enforce limits across API instances.
