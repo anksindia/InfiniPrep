@@ -1,9 +1,7 @@
 import "reflect-metadata";
 import { existsSync } from "node:fs";
-import { NestFactory } from "@nestjs/core";
-import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ConfigError, readServerConfig, type ServerConfig } from "@infiniprep/config/server";
-import { AppModule } from "./app.module.js";
+import { createApp } from "./app.factory.js";
 
 // Local development reads the repository-root .env shared with compose.yaml.
 // Variables already set in the environment win; deployments inject them directly.
@@ -25,10 +23,8 @@ function loadConfig(): ServerConfig {
 }
 
 async function bootstrap(): Promise<void> {
-  const { apiPort } = loadConfig();
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  app.disable("x-powered-by");
-  app.enableShutdownHooks();
+  const { apiPort, nodeEnv } = loadConfig();
+  const app = await createApp({ nodeEnv });
   await app.listen(apiPort);
 }
 
