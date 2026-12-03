@@ -472,6 +472,21 @@ Spend controls: AWS budget alarms at 50%, 80% and 100% of the limit (T25). MSG91
     - The edited manifest failed with ERR_PNPM_OUTDATED_LOCKFILE.
     - Remaining: push to origin, confirm a green run on GitHub, then tick this task.
   - [ ] **Task 024** Run unit and service integration suites in CI. **Check** — A temporary failing assertion makes the test job fail and the restored fixture passes.
+    Progress (not yet checked; needs a hosted run):
+    - Added a `test` job to .github/workflows/ci.yml with the same pinned actions as the build job.
+    - The job runs a frozen install, then `docker compose up --detach --wait postgres redis` from the repository's compose.yaml, so CI uses the same images, ports and placeholder credentials as local development.
+    - It then runs `pnpm test --continue`, so every suite reports, and prints service logs on failure.
+    - Turbo's `test` task is no longer cached, because the results depend on live services.
+    - New unit suite packages/config/test/server.test.mjs, with 7 tests for config validation: defaults, named missing values, redaction, bounds, CORS origins, production placeholders, and enums and booleans.
+
+    Commands — actionlint 1.7.7; `pnpm test --continue` with one assertion broken in each suite, then restored; the same steps on a fresh clone.
+
+    Results:
+    - actionlint found 0 errors.
+    - With the broken assertions, the run exited 1 and named both `@infiniprep/config#test` and `@infiniprep/api#test`.
+    - Restored, it exited 0 with config 7/7 and API 24/24.
+    - The fresh clone passed install and 7/7 plus 24/24.
+    - Remaining: push, then confirm on GitHub that a temporary failing assertion turns the test job red and its revert turns it green, then tick this task.
   - [ ] **Task 025** Add API compatibility and migration checks. **Check** — A breaking contract fixture fails. A migration smoke check applies the available migration set to a fresh CI database.
   - [ ] **Task 026** Configure critical-logic coverage gates. **Check** — A fixture below the configured floor fails and each future critical module has a named suite to activate.
   - [ ] **Task 027** Enable secret and dependency scanning and required checks. **Check** — A synthetic scanner fixture is detected, workflow permissions are scoped, and a failed required check blocks a test merge.

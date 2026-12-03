@@ -1,4 +1,5 @@
-# Clean-checkout CI: frozen install, lint, format check, typecheck and build.
+# Clean-checkout CI: frozen install, then lint, format check, typecheck and build
+# in one job and unit plus service integration tests in another.
 # Actions are pinned to commit SHAs; bump the SHA and the version comment together.
 name: CI
 
@@ -55,3 +56,41 @@ jobs:
 
       - name: Build web and API
         run: pnpm build
+
+  test:
+    name: Unit and service integration tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      HUSKY: "0"
+      TURBO_TELEMETRY_DISABLED: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      # The same compose.yaml as local development, so tests see the same
+      # images, ports and placeholder credentials.
+      - name: Start PostgreSQL and Redis
+        run: docker compose up --detach --wait postgres redis
+
+      - name: Test
+        run: pnpm test --continue
+
+      - name: Service logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail=200 postgres redis
