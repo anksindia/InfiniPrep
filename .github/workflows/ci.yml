@@ -1,5 +1,6 @@
 # Clean-checkout CI: frozen install, then lint, format check, typecheck and build
-# in one job and unit plus service integration tests in another.
+# in one job, unit and service integration tests plus a migration smoke check in
+# another, and API contract compatibility in a third.
 # Actions are pinned to commit SHAs; bump the SHA and the version comment together.
 name: CI
 
@@ -91,6 +92,68 @@ jobs:
       - name: Test
         run: pnpm test --continue
 
+      # Applies every migration to a brand-new database in the same PostgreSQL.
+      - name: Migration smoke check
+        run: pnpm --filter @infiniprep/api migrations:smoke
+
       - name: Service logs on failure
         if: failure()
         run: docker compose logs --no-color --tail=200 postgres redis
+
+  contract:
+    name: API contract compatibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      HUSKY: "0"
+      TURBO_TELEMETRY_DISABLED: "1"
+    steps:
+      # Full history so the base branch's contract can be read.
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the API
+        run: pnpm exec turbo run build --filter=@infiniprep/api...
+
+      - name: Committed contract matches the code
+        run: pnpm --filter @infiniprep/api openapi:check
+
+      # Proves the checker still fails on a known breaking change.
+      - name: Breaking-change checker self-test
+        run: |
+          fixtures=apps/api/test/contract-fixtures
+          if scripts/ci/api-breaking-changes.sh "$fixtures/base.json" "$fixtures/breaking.json"; then
+            echo "::error::The breaking contract fixture was not detected"
+            exit 1
+          fi
+          scripts/ci/api-breaking-changes.sh "$fixtures/base.json" "$fixtures/compatible.json"
+
+      # Breaking changes belong in a new API version (/v2), not in /v1.
+      - name: No breaking changes against the base
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then base="origin/$BASE_REF"; else base="$BEFORE_SHA"; fi
+          if [ -z "$base" ] || ! git cat-file -e "$base:apps/api/openapi.json" 2>/dev/null; then
+            echo "No committed contract at the base ($base); nothing to compare."
+            exit 0
+          fi
+          git show "$base:apps/api/openapi.json" > "$RUNNER_TEMP/base-openapi.json"
+          scripts/ci/api-breaking-changes.sh "$RUNNER_TEMP/base-openapi.json" apps/api/openapi.json

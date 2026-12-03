@@ -8,6 +8,9 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "test": "node --test \"test/**/*.test.mjs\"",
+    "openapi": "node scripts/openapi.mjs",
+    "openapi:check": "node scripts/openapi.mjs --check",
+    "migrations:smoke": "node scripts/migration-smoke.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0"
   },
