@@ -69,7 +69,45 @@ services:
       timeout: 3s
       retries: 20
 
+  search:
+    image: getmeili/meilisearch:v1.59.0
+    restart: unless-stopped
+    environment:
+      # Every request needs a key derived from this master key; anonymous calls get 401.
+      MEILI_MASTER_KEY: ${SEARCH_MASTER_KEY:-infiniprep_dev_only_master_key}
+      MEILI_ENV: development
+      MEILI_NO_ANALYTICS: "true"
+    ports:
+      - "127.0.0.1:${SEARCH_PORT:-7700}:7700"
+    volumes:
+      - search-data:/meili_data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:7700/health >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mail:
+    # Catches every outgoing email locally; nothing is relayed to real inboxes.
+    image: axllent/mailpit:v1.34.1
+    restart: unless-stopped
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: 5000
+    ports:
+      - "127.0.0.1:${MAIL_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"
+    volumes:
+      - mail-data:/data
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   postgres-data:
   redis-data:
   storage-data:
+  search-data:
+  mail-data:
