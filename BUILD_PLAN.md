@@ -457,6 +457,20 @@ Spend controls: AWS budget alarms at 50%, 80% and 100% of the limit (T25). MSG91
   - **Verify** — Run CI on a clean checkout. Demonstrate that a failing assertion, a breaking contract or missed configured threshold blocks merge. Activate module-specific suites as they land.
   - **Security and performance** — Give CI least privilege, protect deployment credentials and cache by lockfile.
   - [ ] **Task 023** Set up the clean-checkout CI job. **Check** — With a frozen lockfile it installs dependencies, lints, typechecks and builds both apps.
+    Progress (not yet checked; needs a hosted run) — .github/workflows/ci.yml:
+    - Runs on pull requests and pushes to main, on ubuntu-24.04 with a 20-minute timeout.
+    - `permissions: contents: read`, and checkout keeps no credentials.
+    - Actions pinned to commit SHAs: actions/checkout v7.0.1, pnpm/action-setup v6.1.1 (pnpm from `packageManager`), actions/setup-node v7.1.0 (Node from .nvmrc). v7.2.0 was one day old, so it was skipped.
+    - The pnpm store cache is keyed by the lockfile; HUSKY and telemetry are off.
+    - Steps: frozen install, lint, format check, typecheck, build.
+
+    Commands — `git clone` of HEAD into a scratch directory, then the same steps with CI=true; actionlint 1.7.7; a frozen install after editing helmet's version in the clone.
+
+    Results:
+    - On the fresh clone, install (51 s), lint (82 s), format check (3 s), typecheck (12 s) and build (20 s) all exited 0 and produced apps/api/dist/main.js and apps/web/.next/BUILD_ID.
+    - actionlint found 0 errors.
+    - The edited manifest failed with ERR_PNPM_OUTDATED_LOCKFILE.
+    - Remaining: push to origin, confirm a green run on GitHub, then tick this task.
   - [ ] **Task 024** Run unit and service integration suites in CI. **Check** — A temporary failing assertion makes the test job fail and the restored fixture passes.
   - [ ] **Task 025** Add API compatibility and migration checks. **Check** — A breaking contract fixture fails. A migration smoke check applies the available migration set to a fresh CI database.
   - [ ] **Task 026** Configure critical-logic coverage gates. **Check** — A fixture below the configured floor fails and each future critical module has a named suite to activate.
