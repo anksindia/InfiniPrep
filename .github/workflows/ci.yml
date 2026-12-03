@@ -1,6 +1,6 @@
 # Clean-checkout CI: frozen install, then lint, format check, typecheck and build
-# in one job, unit and service integration tests plus a migration smoke check in
-# another, and API contract compatibility in a third.
+# in one job, unit and service integration tests, coverage gates and a migration
+# smoke check in another, and API contract compatibility in a third.
 # Actions are pinned to commit SHAs; bump the SHA and the version comment together.
 name: CI
 
@@ -91,6 +91,18 @@ jobs:
 
       - name: Test
         run: pnpm test --continue
+
+      # Floors for critical logic; see coverage-gates.json. Uses the build from Test.
+      - name: Coverage gates
+        run: pnpm coverage
+
+      # Proves the gate still fails a module below its floor and an empty match.
+      - name: Coverage gate self-test
+        run: |
+          if node scripts/ci/coverage-gate.mjs --config scripts/ci/coverage-fixture/gates.json; then
+            echo "::error::The below-floor coverage fixture passed the gate"
+            exit 1
+          fi
 
       # Applies every migration to a brand-new database in the same PostgreSQL.
       - name: Migration smoke check

@@ -1,0 +1,118 @@
+{
+  "$comment": "Coverage floors for critical logic, applied by scripts/ci/coverage-gate.mjs. Floors only go up. To activate a pending suite, set status to active and add cwd, tests and include.",
+  "suites": [
+    {
+      "name": "config-validation",
+      "status": "active",
+      "cwd": "packages/config",
+      "tests": ["test/server.test.mjs"],
+      "include": ["packages/config/src/server.ts"],
+      "floor": {
+        "lines": 90,
+        "branches": 85,
+        "functions": 95
+      }
+    },
+    {
+      "name": "api-errors-and-redaction",
+      "status": "active",
+      "cwd": "apps/api",
+      "tests": ["test/errors.test.mjs", "test/logging.test.mjs"],
+      "include": ["apps/api/src/common/errors", "apps/api/src/common/logging"],
+      "floor": {
+        "lines": 88,
+        "branches": 70,
+        "functions": 75
+      }
+    },
+    {
+      "name": "api-rate-limits-and-health",
+      "status": "active",
+      "cwd": "apps/api",
+      "tests": ["test/security.test.mjs", "test/health.test.mjs"],
+      "include": ["apps/api/src/common/rate-limit", "apps/api/src/health"],
+      "floor": {
+        "lines": 84,
+        "branches": 75,
+        "functions": 80
+      }
+    },
+    {
+      "name": "otp-and-sessions",
+      "status": "pending",
+      "activateWith": "T06 Phone OTP and sessions",
+      "covers": "OTP issue/verify, attempt limits, session rotation and revocation",
+      "floor": {
+        "lines": 90,
+        "branches": 85,
+        "functions": 90
+      }
+    },
+    {
+      "name": "permissions-and-audit",
+      "status": "pending",
+      "activateWith": "T07 Permissions and audit",
+      "covers": "role grants, permission checks and audit records",
+      "floor": {
+        "lines": 90,
+        "branches": 85,
+        "functions": 90
+      }
+    },
+    {
+      "name": "enrollment-and-access",
+      "status": "pending",
+      "activateWith": "T37 Enrollment and access rules",
+      "covers": "who may open which batch, lesson and file",
+      "floor": {
+        "lines": 90,
+        "branches": 85,
+        "functions": 90
+      }
+    },
+    {
+      "name": "payment-verification-and-grant",
+      "status": "pending",
+      "activateWith": "T13/T56 Razorpay checkout and verified access grant",
+      "covers": "signature verification, idempotent webhooks, amount checks and the access grant",
+      "floor": {
+        "lines": 90,
+        "branches": 85,
+        "functions": 90
+      }
+    },
+    {
+      "name": "refunds-and-invoices",
+      "status": "pending",
+      "activateWith": "T41/T42 Refunds and invoices",
+      "covers": "refund and cancellation rules, invoice and credit-note numbering and totals",
+      "floor": {
+        "lines": 90,
+        "branches": 85,
+        "functions": 90
+      }
+    },
+    {
+      "name": "exam-attempts-and-scoring",
+      "status": "pending",
+      "activateWith": "T52/T20 Attempts and evaluation",
+      "covers": "autosave, submission deadlines and scoring",
+      "floor": {
+        "lines": 90,
+        "branches": 85,
+        "functions": 90
+      }
+    },
+    {
+      "name": "retention-and-deletion",
+      "status": "pending",
+      "activateWith": "T50 Retention, export and account deletion",
+      "covers": "what is kept, exported and erased",
+      "floor": {
+        "lines": 90,
+        "branches": 85,
+        "functions": 90
+      }
+    }
+  ]
+}

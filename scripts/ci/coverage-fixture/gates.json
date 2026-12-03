@@ -1,0 +1,21 @@
+{
+  "$comment": "Self-test for scripts/ci/coverage-gate.mjs: both suites must fail.",
+  "suites": [
+    {
+      "name": "fixture-below-floor",
+      "status": "active",
+      "cwd": "scripts/ci/coverage-fixture",
+      "tests": ["refund.test.mjs"],
+      "include": ["scripts/ci/coverage-fixture/refund.mjs"],
+      "floor": { "lines": 90, "branches": 85, "functions": 90 }
+    },
+    {
+      "name": "fixture-matches-nothing",
+      "status": "active",
+      "cwd": "scripts/ci/coverage-fixture",
+      "tests": ["refund.test.mjs"],
+      "include": ["scripts/ci/coverage-fixture/missing.mjs"],
+      "floor": { "lines": 0, "branches": 0, "functions": 0 }
+    }
+  ]
+}
