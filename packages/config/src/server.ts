@@ -6,10 +6,23 @@
  * rule it broke but never echo the value, because many of them are secrets.
  */
 export type NodeEnv = "development" | "test" | "production";
+export type LogLevel = "fatal" | "error" | "warn" | "info" | "debug" | "trace" | "silent";
+
+const LOG_LEVELS: readonly LogLevel[] = [
+  "fatal",
+  "error",
+  "warn",
+  "info",
+  "debug",
+  "trace",
+  "silent",
+];
 
 export interface ServerConfig {
   nodeEnv: NodeEnv;
   apiPort: number;
+  /** `pretty` needs the pino-pretty dev dependency, so production refuses it. */
+  logging: { level: LogLevel; pretty: boolean };
   /** Load balancer hops in front of the API; 0 means use the socket address. */
   trustProxyHops: number;
   cors: { allowedOrigins: string[] };
@@ -115,6 +128,21 @@ class Reader {
     return origins;
   }
 
+  oneOf<T extends string>(name: string, allowed: readonly T[], fallback: T): T {
+    const value = this.raw(name) ?? fallback;
+    if ((allowed as readonly string[]).includes(value)) return value as T;
+    this.problems.push(`${name} must be one of ${allowed.join(", ")}`);
+    return fallback;
+  }
+
+  bool(name: string, fallback: boolean): boolean {
+    const value = this.raw(name);
+    if (value === undefined) return fallback;
+    if (value === "true" || value === "false") return value === "true";
+    this.problems.push(`${name} must be true or false`);
+    return fallback;
+  }
+
   nodeEnv(): NodeEnv {
     const value = this.raw("NODE_ENV") ?? "development";
     if (value === "development" || value === "test" || value === "production") return value;
@@ -130,6 +158,10 @@ export function readServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
   const config: ServerConfig = {
     nodeEnv,
     apiPort: read.int("PORT", 1, 65535, 3001),
+    logging: {
+      level: read.oneOf("LOG_LEVEL", LOG_LEVELS, "info"),
+      pretty: read.bool("LOG_PRETTY", false),
+    },
     trustProxyHops: read.int("TRUST_PROXY_HOPS", 0, 5, 0),
     cors: { allowedOrigins: read.origins("CORS_ALLOWED_ORIGINS") },
     rateLimit: {
@@ -159,6 +191,7 @@ export function readServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
   };
 
   if (nodeEnv === "production") {
+    if (config.logging.pretty) read.problems.push("LOG_PRETTY must be false in production");
     for (const name of ["DATABASE_URL", "REDIS_URL"]) {
       if (env[name]?.includes(PLACEHOLDER_MARKER)) {
         read.problems.push(`${name} still holds a development placeholder in production`);

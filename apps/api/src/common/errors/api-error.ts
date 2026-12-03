@@ -33,6 +33,12 @@ class ApiErrorPayloadDto {
 
   @ApiPropertyOptional({ type: [ApiErrorDetailDto] })
   details?: ApiErrorDetailDto[];
+
+  @ApiPropertyOptional({
+    example: "3f2b8c1e-5d7a-4e2b-9c41-0a6f8e2d1b7c",
+    description: "Matches the X-Request-Id header and the server logs.",
+  })
+  requestId?: string;
 }
 
 /** OpenAPI schema for {@link ApiErrorBody}; reference it from every documented error response. */

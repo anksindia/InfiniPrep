@@ -45,14 +45,16 @@ export class ApiExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger("ApiExceptionFilter");
 
   catch(exception: unknown, host: ArgumentsHost): void {
-    const response = host.switchToHttp().getResponse<JsonResponse>();
+    const http = host.switchToHttp();
+    const response = http.getResponse<JsonResponse>();
     const { status, body } = this.toBody(exception);
+    // Set by request logging; lets a client quote the ID that finds the server logs.
+    const requestId = http.getRequest<{ id?: unknown }>().id;
+    if (typeof requestId === "string") body.error.requestId = requestId;
 
     if (status >= 500) {
-      this.logger.error(
-        exception instanceof Error ? exception.message : "Non-error thrown",
-        exception instanceof Error ? exception.stack : undefined,
-      );
+      // The logger's error serializer scrubs credentials from the message and stack.
+      this.logger.error(exception instanceof Error ? exception : "Non-error thrown");
     }
     if (!response.headersSent) response.status(status).json(body);
   }

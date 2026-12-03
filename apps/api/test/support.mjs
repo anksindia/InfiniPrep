@@ -2,6 +2,7 @@
 // local Redis from compose.yaml (`pnpm services:up`).
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
+import { Writable } from "node:stream";
 import { createApp } from "../dist/app.factory.js";
 import { REDIS_CLIENT } from "../dist/infra/redis.js";
 
@@ -10,12 +11,25 @@ export const ALLOWED_ORIGIN = "http://localhost:3000";
 export function testConfig(overrides = {}) {
   return {
     nodeEnv: "test",
+    logging: { level: "silent", pretty: false },
     trustProxyHops: 0,
     cors: { allowedOrigins: [ALLOWED_ORIGIN] },
     rateLimit: { limit: 1000, windowSeconds: 60 },
     redis: { url: process.env.REDIS_URL ?? "redis://:infiniprep_dev_only@127.0.0.1:6380" },
     ...overrides,
   };
+}
+
+/** An in-memory log destination; `lines` holds each parsed JSON log line. */
+export function captureLogs() {
+  const lines = [];
+  const stream = new Writable({
+    write(chunk, _encoding, callback) {
+      for (const line of chunk.toString().split("\n")) if (line) lines.push(JSON.parse(line));
+      callback();
+    },
+  });
+  return { stream, lines };
 }
 
 /** Boots an app on a random local port; each call gets its own rate-limit keys unless given a prefix. */

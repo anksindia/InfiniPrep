@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, HttpStatus, Logger, Post } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiCreatedResponse,
@@ -48,6 +48,18 @@ export class CreateContractFixtureDto {
   address!: FixtureAddressDto;
 }
 
+export class FixtureSignInDto {
+  @IsEmail()
+  email!: string;
+
+  @IsString()
+  password!: string;
+
+  @IsOptional()
+  @IsString()
+  otp?: string;
+}
+
 /**
  * Exercises validation and error handling in contract tests. Mounted only when
  * createApp is asked for contract fixtures, which production refuses, so they
@@ -55,12 +67,21 @@ export class CreateContractFixtureDto {
  */
 @Controller({ path: "contract-fixtures", version: "1" })
 export class ContractFixtureController {
+  private readonly logger = new Logger("ContractFixture");
+
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiCreatedResponse({ type: CreateContractFixtureDto })
   @ApiBadRequestResponse({ type: ApiErrorResponse })
   create(@Body() input: CreateContractFixtureDto): CreateContractFixtureDto {
     return input;
+  }
+
+  /** Logs credential-like fields the way careless application code might. */
+  @Post("sign-in")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  signIn(@Body() input: FixtureSignInDto): void {
+    this.logger.log({ msg: "Fixture sign-in attempt", signIn: input });
   }
 
   @Get("failure")

@@ -41,7 +41,8 @@ async function assertErrorBody(response, status, code) {
   assert.equal(body.error.code, code);
   assert.equal(typeof body.error.message, "string");
   for (const key of Object.keys(body.error))
-    assert.ok(["code", "message", "details"].includes(key), key);
+    assert.ok(["code", "message", "details", "requestId"].includes(key), key);
+  assert.equal(body.error.requestId, response.headers.get("x-request-id"));
   assert.doesNotMatch(
     text,
     /stack|\n\s+at |\.js:\d+|node_modules/i,

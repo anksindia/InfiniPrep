@@ -30,5 +30,7 @@ export interface ApiErrorBody {
     code: ApiErrorCode;
     message: string;
     details?: ApiErrorDetail[];
+    /** Matches the X-Request-Id header and the server logs; quote it when asking for help. */
+    requestId?: string;
   };
 }
